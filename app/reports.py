@@ -35,13 +35,31 @@ def index():
             flash("No students match the given filters.", "error")
         else:
             # Build the data for the HTML view
-            finance_data = build_finance_data(term) if form["mode"] in ("fees", "full") else []
-            perf_data = build_performance_data(term, form["class_filter"] or None) if form["mode"] in ("grades", "full") else []
-
-            # If a solo student is selected, filter the view down to just them
+            # If a student is selected, we only need their specific data.
+            # If a class is selected (but no specific student), we filter the data by that class.
+            # Otherwise, we pull the whole school.
+            
             if form["student_id"]:
+                # Solo student report
+                finance_data = build_finance_data(term)
+                perf_data = build_performance_data(term)
                 finance_data = [r for r in finance_data if r["student_id"] == form["student_id"]]
                 perf_data = [r for r in perf_data if r["student_id"] == form["student_id"]]
+            elif form["class_filter"]:
+                # Class report
+                if form["mode"] in ("fees", "full"):
+                    finance_data = [r for r in build_finance_data(term) if r["class"] == form["class_filter"]]
+                else:
+                    finance_data = []
+                    
+                if form["mode"] in ("grades", "full"):
+                    perf_data = build_performance_data(term, target_class=form["class_filter"])
+                else:
+                    perf_data = []
+            else:
+                # Full school report
+                finance_data = build_finance_data(term) if form["mode"] in ("fees", "full") else []
+                perf_data = build_performance_data(term) if form["mode"] in ("grades", "full") else []
 
             report_data = {
                 "title": form["student_id"] or form["class_filter"] or "Full School Report",

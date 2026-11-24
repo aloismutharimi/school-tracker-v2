@@ -8,10 +8,13 @@
 
     <div class="card">
         <form method="POST" class="form-grid" style="max-width:100%;">
-            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;">
+    
+            <!-- Force 3 columns, preventing them from popping out -->
+            <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; width: 100%;">
+        
                 <div class="field">
                     <label for="mode">Report type</label>
-                    <select id="mode" name="mode">
+                    <select id="mode" name="mode" style="width: 100%; padding: 0.6rem; background: #14274a; color: white; border: 1px solid #2b4a66; border-radius: 8px;">
                         <option value="full" {% if form.mode == 'full' %}selected{% endif %}>Full (fees + grades)</option>
                         <option value="fees" {% if form.mode == 'fees' %}selected{% endif %}>Fees only</option>
                         <option value="grades" {% if form.mode == 'grades' %}selected{% endif %}>Grades only</option>
@@ -20,7 +23,7 @@
 
                 <div class="field">
                     <label for="class_filter">Class (optional)</label>
-                    <select id="class_filter" name="class_filter">
+                    <select id="class_filter" name="class_filter" style="width: 100%; padding: 0.6rem; background: #14274a; color: white; border: 1px solid #2b4a66; border-radius: 8px;">
                         <option value="">— All classes —</option>
                         {% for c in classes %}
                             <option value="{{ c }}" {% if form.class_filter == c %}selected{% endif %}>{{ c }}</option>
@@ -30,18 +33,19 @@
 
                 <div class="field">
                     <label for="student_id">Student (optional)</label>
-                    <select id="student_id" name="student_id">
+                    <select id="student_id" name="student_id" style="width: 100%; padding: 0.6rem; background: #14274a; color: white; border: 1px solid #2b4a66; border-radius: 8px;">
                         <option value="">— All students —</option>
                         {% for s in students %}
-                            <option value="{{ s.id }}" {% if form.student_id == s.id %}selected{% endif %}>
+                            <option value="{{ s.id }}" data-class="{{ s.class }}" {% if form.student_id == s.id %}selected{% endif %}>
                                 {{ s.name }} · {{ s.class }}
-                            </option>
+                        </option>
                         {% endfor %}
                     </select>
                 </div>
             </div>
 
-            <div class="form-actions" style="justify-content:center;">
+            <!-- Center the buttons -->
+            <div class="form-actions" style="display: flex; justify-content: center; gap: 1rem; margin-top: 1.5rem; width: 100%;">
                 <button type="submit" class="btn">Generate Report</button>
                 <a href="{{ url_for('reports.index') }}" class="btn secondary">Reset</a>
             </div>
@@ -183,4 +187,41 @@
     </a>
 </div>
     {% endif %}
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const classSelect = document.getElementById("class_filter");
+        const studentSelect = document.getElementById("student_id");
+        
+        // Store all original student options when the page loads
+        const allStudentOptions = Array.from(studentSelect.querySelectorAll("option[data-class]"));
+
+        function filterStudents() {
+            const selectedClass = classSelect.value;
+            
+            // Clear the current student dropdown (except the "All students" option)
+            studentSelect.innerHTML = '<option value="">— All students —</option>';
+            
+            // If a specific class is selected
+            if (selectedClass !== "") {
+                allStudentOptions.forEach(option => {
+                    if (option.getAttribute("data-class") === selectedClass) {
+                        studentSelect.appendChild(option.cloneNode(true));
+                    }
+                });
+            } else {
+                // If "All classes" is selected, show everyone
+                allStudentOptions.forEach(option => {
+                    studentSelect.appendChild(option.cloneNode(true));
+                });
+            }
+        }
+
+        // Run the filter whenever the class dropdown changes
+        classSelect.addEventListener("change", filterStudents);
+        
+        // Run once on page load to handle the case where a class was already selected (e.g. after submitting)
+        filterStudents();
+    });
+</script>
 {% endblock %}
